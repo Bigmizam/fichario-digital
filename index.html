@@ -3,24 +3,40 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#4f46e5">
 <title>Fotos das Aulas</title>
 <style>
-body{font-family:sans-serif;margin:0;padding:16px}
-button,label{display:block;box-sizing:border-box;width:100%;padding:16px;margin:8px 0;border:0;border-radius:10px;background:#2563eb;color:#fff;font-size:18px;text-align:center}
-.pasta{background:#e5e7eb;color:#111}
-.sec{background:#6b7280}
-#grade{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
-img{width:100%;aspect-ratio:1;object-fit:cover}
-#ver{display:none;position:fixed;inset:0;background:#000;padding:16px;overflow:auto}
-#ver img{aspect-ratio:auto;max-height:60vh;object-fit:contain}
+*{box-sizing:border-box}
+body{font-family:system-ui,sans-serif;margin:0;background:#f4f4fb;color:#1f2040;padding-bottom:90px}
+header{background:linear-gradient(135deg,#4f46e5,#9333ea);color:#fff;padding:24px 20px;border-radius:0 0 24px 24px}
+h1{margin:0;font-size:24px}
+main{padding:16px}
+#grade{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+#grade.fotos{gap:6px;grid-template-columns:1fr 1fr 1fr;margin-top:12px}
+.card{border:0;border-radius:18px;padding:18px;color:#fff;font-size:17px;text-align:left;min-height:110px}
+.card small{display:block;margin-top:8px;opacity:.85}
+img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:15px;margin-bottom:8px;background:#4f46e5;color:#fff;font-size:17px;text-align:center}
+.cinza{background:#6b7280}
+.vermelho{background:#dc2626}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;box-shadow:0 -2px 10px #0002}
+nav button{flex:1;border:0;background:none;padding:14px 0;font-size:14px;color:#4f46e5}
+#ver{display:none;position:fixed;inset:0;background:#000;padding:16px;overflow:auto;z-index:2}
+#ver img{aspect-ratio:auto;max-height:60vh;object-fit:contain;margin-bottom:12px}
 </style>
 </head>
 <body>
-<h2 id="titulo"></h2>
-<div id="tela"></div>
+<header><h1 id="titulo">Fotos das Aulas</h1></header>
+<main id="tela"></main>
 <div id="ver"></div>
+<nav>
+  <button onclick="inicio()">🏠<br>Início</button>
+  <button onclick="nova()">➕<br>Nova pasta</button>
+  <button onclick="ajuda()">❓<br>Ajuda</button>
+</nav>
 <script>
 let db, atual = null;
+const cores = ["#4f46e5","#0d9488","#ea580c","#db2777","#2563eb","#7c3aed"];
 const $ = id => document.getElementById(id);
 const pedido = indexedDB.open("fotosAulas", 1);
 pedido.onupgradeneeded = () => {
@@ -29,8 +45,10 @@ pedido.onupgradeneeded = () => {
 };
 pedido.onsuccess = () => { db = pedido.result; mostrar(); };
 
-const loja = (n, modo) => db.transaction(n, modo).objectStore(n);
-const todos = n => new Promise(ok => { const r = loja(n).getAll(); r.onsuccess = () => ok(r.result); });
+const todos = n => new Promise(ok => {
+  const r = db.transaction(n).objectStore(n).getAll();
+  r.onsuccess = () => ok(r.result);
+});
 const mudar = (n, f) => new Promise(ok => {
   const t = db.transaction(n, "readwrite");
   f(t.objectStore(n));
@@ -38,72 +56,27 @@ const mudar = (n, f) => new Promise(ok => {
   t.onabort = () => alert("Não consegui salvar. Veja se há espaço no celular.");
 });
 
-function botao(texto, acao, classe, onde = $("tela")) {
-  const b = document.createElement("button");
-  b.textContent = texto; b.onclick = acao; b.className = classe || "";
-  onde.appendChild(b);
+function criar(tag, classe, texto, onde) {
+  const e = document.createElement(tag);
+  e.className = classe; e.textContent = texto;
+  onde.appendChild(e);
+  return e;
 }
-
+function botao(texto, acao, classe = "", onde = $("tela")) {
+  criar("button", "btn " + classe, texto, onde).onclick = acao;
+}
+function inicio() { atual = null; $("ver").style.display = "none"; mostrar(); }
+async function nova() {
+  const nome = prompt("Nome da disciplina:");
+  if (nome) { await mudar("pastas", s => s.add({nome})); inicio(); }
+}
+function ajuda() {
+  alert("Crie uma pasta para cada disciplina e adicione fotos.\n\nAs fotos ficam só neste navegador. Se limpar os dados dele, elas somem.");
+}
 function escolher(texto, camera) {
-  const l = document.createElement("label");
-  l.textContent = texto;
-  const i = document.createElement("input");
+  const l = criar("label", "btn", texto, $("tela"));
+  const i = criar("input", "", "", l);
   i.type = "file"; i.accept = "image/*"; i.hidden = true;
   if (camera) i.capture = "environment"; else i.multiple = true;
   i.onchange = async () => {
-    const arquivos = [...i.files];
-    await mudar("fotos", s => arquivos.forEach(a => s.add({pasta: atual.id, img: a})));
-    mostrar();
-  };
-  l.appendChild(i);
-  $("tela").appendChild(l);
-}
-
-async function mostrar() {
-  const lista = await todos(atual ? "fotos" : "pastas");
-  $("tela").innerHTML = "";
-  $("titulo").textContent = atual ? atual.nome : "Minhas disciplinas";
-  if (!atual) {
-    botao("+ Nova disciplina", async () => {
-      const nome = prompt("Nome da disciplina:");
-      if (nome) { await mudar("pastas", s => s.add({nome})); mostrar(); }
-    });
-    lista.forEach(p => botao("📁 " + p.nome, () => { atual = p; mostrar(); }, "pasta"));
-    return;
-  }
-  botao("← Voltar", () => { atual = null; mostrar(); }, "sec");
-  escolher("📷 Tirar foto", true);
-  escolher("🖼️ Pegar da galeria", false);
-  const grade = document.createElement("div");
-  grade.id = "grade";
-  lista.filter(f => f.pasta === atual.id).forEach(f => {
-    const img = document.createElement("img");
-    img.src = URL.createObjectURL(f.img);
-    img.onclick = () => abrir(f, img.src);
-    grade.appendChild(img);
-  });
-  $("tela").appendChild(grade);
-}
-
-function abrir(f, url) {
-  const v = $("ver");
-  v.innerHTML = "";
-  v.style.display = "block";
-  const img = document.createElement("img");
-  img.src = url;
-  v.appendChild(img);
-  botao("Fechar", () => v.style.display = "none", "sec", v);
-  botao("Baixar", () => {
-    const a = document.createElement("a");
-    a.href = url; a.download = "foto-" + f.id + ".jpg"; a.click();
-  }, "", v);
-  botao("Apagar", async () => {
-    if (!confirm("Apagar esta foto?")) return;
-    await mudar("fotos", s => s.delete(f.id));
-    v.style.display = "none";
-    mostrar();
-  }, "sec", v);
-}
-</script>
-</body>
-</html>
+    const arquivos = [...i.
