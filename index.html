@@ -3,56 +3,66 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#4f46e5">
+<meta name="theme-color" content="#f7f6f2">
 <title>Fotos das Aulas</title>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
+:root{--azul:#1f3a5f;--fundo:#f7f6f2;--linha:#e2e6ec;--cinza:#5f6878;--perigo:#a93226}
 *{box-sizing:border-box}
-body{font-family:system-ui,sans-serif;margin:0;background:#f6f7fb;color:#111836;padding-bottom:90px}
-header{background:linear-gradient(135deg,#3f51d0,#7c2bbd);color:#fff;padding:20px 16px}
-h1{margin:0;font-size:24px}
-h2{font-size:19px;margin:20px 0 12px}
-header p{margin:4px 0 0;opacity:.85;font-size:14px}
-#busca{width:100%;margin-top:14px;padding:14px;border-radius:12px;border:1px solid #fff5;background:#fff2;color:#fff;font-size:15px}
-#busca::placeholder{color:#fffc}
-main{padding:16px}
-.box{background:#fff;border:1px solid #e3e5ee;border-radius:14px;padding:16px;box-shadow:0 2px 6px #0001}
-.box p{margin:6px 0;color:#545a74;font-size:14px}
-.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
-.card{background:#fff;border:2px solid var(--c);border-radius:14px;padding:10px;text-align:left;color:inherit;font:inherit;display:flex;flex-direction:column;gap:8px}
-.topo{display:flex;gap:8px;align-items:center}
-.icone{flex:none;width:36px;height:36px;border-radius:9px;display:grid;place-items:center;font-size:18px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 15%,#fff)}
-.card b{font-size:14px;display:block}
-small{color:#545a74;font-size:12px}
-.pe{border-top:1px solid #e3e5ee;padding-top:8px;margin-top:auto;display:flex;flex-direction:column;gap:6px}
-.tag{align-self:flex-end;background:color-mix(in srgb,var(--c) 14%,#fff);color:var(--c);border-radius:7px;padding:4px 9px;font-size:12px;font-weight:600}
-.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;margin-top:10px;background:#4f46e5;color:#fff;font-size:16px;text-align:center}
-.cinza{background:#6b7280}
-.vermelho{background:#dc2626}
-.fotos{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:12px}
+[hidden]{display:none!important}
+body{font-family:Inter,system-ui,sans-serif;margin:0;background:var(--fundo);color:#1c2433;padding-bottom:84px}
+h1,h2,.titulo{font-family:Newsreader,Georgia,serif}
+header{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 14px;background:var(--fundo);border-bottom:1px solid var(--linha);color:var(--azul)}
+header h1{flex:1;margin:0;font-size:21px}
+header button{border:0;background:none;color:var(--azul);font-size:20px;padding:6px 10px}
+#busca{width:100%;padding:10px 12px;border:1px solid var(--linha);border-radius:10px;font-size:15px}
+main{padding:14px}
+h2{font-size:18px;margin:22px 0 10px}
+small,p{color:var(--cinza);font-size:13px}
+.box{background:#fff;border:1px solid var(--linha);border-radius:12px;padding:14px}
+.card{display:flex;align-items:center;gap:12px;width:100%;margin-bottom:8px;padding:12px;background:#fff;border:1px solid var(--linha);border-radius:12px;text-align:left;font:inherit;color:inherit}
+.icone{flex:none;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:#e9eef5;color:var(--azul);font:600 18px Newsreader,serif}
+.meio{flex:1;min-width:0}
+.meio .titulo{display:block;font-size:17px}
+.pill{font-size:12px;color:var(--azul);background:#e9eef5;border-radius:20px;padding:3px 9px;white-space:nowrap}
+.btn{display:block;width:100%;border:1px solid var(--azul);border-radius:10px;padding:12px;margin-top:10px;background:var(--azul);color:#fff;font-size:15px;text-align:center}
+.cinza{background:#fff;color:var(--azul);border-color:var(--linha)}
+.vermelho{background:var(--perigo);border-color:var(--perigo)}
+.perigo{background:none;border:0;color:var(--perigo);font-size:14px}
+.barra{display:flex;gap:8px;margin:10px 0}
+.barra .btn{flex:1;margin:0;padding:10px 4px;font-size:14px}
+.chips{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--linha)}
+.chip{flex:none;border:0;border-bottom:2px solid transparent;background:none;padding:8px 10px;color:var(--cinza);font-size:14px}
+.chip.on{color:var(--azul);border-color:var(--azul);font-weight:600}
+.fotos{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
 .fotos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #e3e5ee}
-nav button{flex:1;border:0;background:none;padding:10px 0;font-size:13px;color:#6b7080}
-nav button span{display:block;font-size:22px}
-nav button:first-child{color:#4f46e5}
-#modal{display:none;position:fixed;inset:0;background:#000c;padding:16px;overflow:auto;z-index:2}
-#modal .box{max-width:480px;margin:0 auto}
-#modal input{width:100%;padding:12px;margin-top:8px;border:1px solid #c9ccda;border-radius:10px;font-size:16px}
-#modal img{width:100%;max-height:60vh;object-fit:contain}
+.fotos img.fav{outline:3px solid #c89b2c;outline-offset:-3px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--linha)}
+nav button{flex:1;border:0;background:none;padding:8px 0;font-size:12px;color:var(--cinza)}
+nav button span{display:block;font-size:20px}
+nav button:first-child{color:var(--azul)}
+#modal{display:none;position:fixed;inset:0;background:#0e1626e6;padding:14px;overflow:auto;z-index:2}
+#modal .box{max-width:480px;margin:0 auto;background:var(--fundo)}
+#modal input,#modal select{width:100%;padding:11px;margin-top:6px;border:1px solid var(--linha);border-radius:8px;font-size:16px;background:#fff}
+#modal img{width:100%;max-height:55vh;object-fit:contain}
+.ficha{margin-top:10px}
+.rotulo{display:block;margin-top:10px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--cinza)}
 </style>
 </head>
 <body>
 <header>
-  <h1>📖 Fotos das Aulas</h1>
-  <p>Organize suas fotos de estudo por disciplina</p>
-  <p><b>Olá, Estudante! 👋</b></p>
-  <input id="busca" type="search" placeholder="🔍 Buscar disciplina, professor ou tema...">
+  <button id="voltar" onclick="inicio()" aria-label="Voltar">←</button>
+  <h1 id="titulo">Fotos das Aulas</h1>
+  <button id="lupa" aria-label="Buscar">🔍</button>
+  <button id="menu" aria-label="Mais opções">⋮</button>
+  <input id="busca" type="search" placeholder="Buscar..." hidden>
 </header>
 <main id="tela"></main>
 <div id="modal"></div>
 <nav>
-  <button onclick="inicio()"><span>🏠</span>Início</button>
-  <button onclick="formulario()"><span>➕</span>Nova Disciplina</button>
-  <button onclick="ajuda()"><span>❓</span>Ajuda</button>
+  <button onclick="inicio()"><span>⌂</span>Início</button>
+  <button onclick="formulario()"><span>＋</span>Nova Disciplina</button>
+  <button onclick="ajuda()"><span>?</span>Ajuda</button>
 </nav>
 <script>
 const $ = id => document.getElementById(id);
@@ -98,14 +108,41 @@ function criar(tag, classe, texto, onde) {
 function botao(texto, acao, classe, onde) {
   criar("button", "btn " + classe, texto, onde).onclick = acao;
 }
-const fechar = () => $("modal").style.display = "none";
+let fluxo = null;
+function desligar() { fluxo?.getTracks().forEach(t => t.stop()); fluxo = null; }
+const fechar = () => { desligar(); $("modal").style.display = "none"; };
 function janela() {
+  desligar();
   $("modal").innerHTML = "";
   $("modal").style.display = "block";
   return criar("div", "box", "", $("modal"));
 }
-function inicio() { atual = null; $("busca").value = ""; fechar(); mostrar(); }
-$("busca").oninput = () => { atual = null; mostrar(); };
+function limparBusca() { $("busca").value = ""; $("busca").hidden = true; }
+function inicio() { atual = null; limparBusca(); fechar(); mostrar(); }
+$("busca").oninput = () => mostrar();
+$("lupa").onclick = () => {
+  if ($("busca").hidden) { $("busca").hidden = false; $("busca").focus(); }
+  else { limparBusca(); mostrar(); }
+};
+
+let filtro = "";
+const dia = d => d ? new Date(d).toLocaleDateString("pt-BR") : "sem data";
+function entrar(p) { atual = p; filtro = ""; limparBusca(); mostrar(); scrollTo(0, 0); }
+function sigla(nome) {
+  const n = nome.toLowerCase();
+  const area = [[/c[aá]lc|matem|[aá]lgebra/,"∫"],[/f[ií]sic/,"⚛"],[/qu[ií]m/,"⌬"],[/algor|program|comput/,"</>"],[/geometr/,"△"]].find(a => a[0].test(n));
+  return area ? area[1] : nome[0].toUpperCase();
+}
+function galeria(lista, onde) {
+  const g = criar("div", "fotos", "", onde);
+  [...lista].sort((a, b) => (b.data || 0) - (a.data || 0)).forEach(f => {
+    const img = criar("img", f.fav ? "fav" : "", "", g);
+    img.src = URL.createObjectURL(f.img); img.alt = f.desc || "Foto";
+    links.push(img.src);
+    img.onclick = () => abrir(f, img.src);
+  });
+}
+const chip = (texto, onde, acao, ligado) => criar("button", "chip" + (ligado ? " on" : ""), texto, onde).onclick = acao;
 
 async function mostrar() {
   pastas = await todos("pastas");
@@ -113,65 +150,146 @@ async function mostrar() {
   links.forEach(u => URL.revokeObjectURL(u)); links = [];
   const tela = $("tela");
   tela.innerHTML = "";
-  if (atual) return disciplina(tela);
-
-  const resumo = criar("div", "box", "", tela);
-  criar("b", "", "Organização de Estudos 🎓", resumo);
-  criar("p", "", "Suas fotos de lousa, slides e anotações divididas por matéria para facilitar suas revisões.", resumo);
-  const vazias = pastas.filter(p => !fotos.some(f => f.pasta === p.id)).length;
-  criar("small", "", `📚 ${pastas.length} disciplinas • 📝 ${fotos.length} fotos • ⚡ ${vazias} sem fotos`, resumo);
-  criar("h2", "", "Minhas Disciplinas", tela);
-
+  $("voltar").hidden = $("menu").hidden = !atual;
+  $("titulo").textContent = atual ? atual.nome : "Fotos das Aulas";
   const termo = $("busca").value.toLowerCase();
-  const grade = criar("div", "grade", "", tela);
-  pastas.forEach((p, n) => {
-    if (![p.nome, p.prof, p.sala, p.tema].join(" ").toLowerCase().includes(termo)) return;
-    const c = criar("button", "card", "", grade);
-    c.style.setProperty("--c", cores[n % 6]);
-    const topo = criar("div", "topo", "", c);
-    criar("span", "icone", icones[n % 6], topo);
-    const t = criar("div", "", "", topo);
-    criar("b", "", p.nome, t);
+  if (atual) return disciplina(tela, termo);
+
+  criar("small", "", `${pastas.length} disciplina(s) • ${fotos.length} foto(s)`, tela);
+  criar("h2", "", "Minhas Disciplinas", tela);
+  pastas.forEach(p => {
+    if (![p.nome, p.prof, p.sala, p.tema, ...(p.albuns || [])].join(" ").toLowerCase().includes(termo)) return;
+    const c = criar("button", "card", "", tela);
+    criar("span", "icone", sigla(p.nome), c);
+    const t = criar("span", "meio", "", c);
+    criar("span", "titulo", p.nome, t);
     criar("small", "", p.prof || "", t);
     const total = fotos.filter(f => f.pasta === p.id).length;
-    if (total) criar("span", "tag", total + (total > 1 ? " fotos" : " foto"), c);
-    const pe = criar("div", "pe", "", c);
-    criar("small", "", p.sala || "", pe);
-    criar("span", "tag", "Ver fotos", pe);
-    c.onclick = () => { atual = p; mostrar(); scrollTo(0, 0); };
+    criar("span", "pill", total + (total === 1 ? " foto" : " fotos"), c);
+    criar("small", "", "›", c);
+    c.onclick = () => entrar(p);
   });
-  botao("➕ Cadastrar Nova Disciplina", () => formulario(), "", tela);
+  botao("＋ Nova disciplina", () => formulario(), "cinza", tela);
+
+  const achadas = termo ? fotos.filter(f => (f.desc || "").toLowerCase().includes(termo)) : [...fotos].sort((a, b) => (b.data || 0) - (a.data || 0)).slice(0, 3);
+  if (achadas.length) {
+    criar("h2", "", termo ? "Fotos encontradas" : "Últimas fotos", tela);
+    galeria(achadas, tela);
+  }
+  if (termo) return;
+  criar("h2", "", "Backup", tela);
+  const barra = criar("div", "barra", "", tela);
+  botao("Exportar", exportar, "cinza", barra);
+  const l = criar("label", "btn cinza", "Importar", barra);
+  const i = criar("input", "", "", l);
+  i.type = "file"; i.hidden = true;
+  i.onchange = () => importar(i.files[0]);
 }
 
-function disciplina(tela) {
-  criar("h2", "", atual.nome, tela);
-  criar("small", "", [atual.prof, atual.sala, atual.tema].filter(Boolean).join(" • "), tela);
-  escolher("📷 Tirar foto", true, tela);
-  escolher("🖼️ Pegar da galeria", false, tela);
-  const grade = criar("div", "fotos", "", tela);
+function disciplina(tela, termo) {
   const minhas = fotos.filter(f => f.pasta === atual.id);
-  minhas.forEach(f => {
-    const img = criar("img", "", "", grade);
-    img.src = URL.createObjectURL(f.img);
-    links.push(img.src);
-    img.onclick = () => abrir(f, img.src);
-  });
-  botao("✏️ Editar disciplina", () => formulario(atual), "cinza", tela);
+  const ultima = Math.max(0, ...minhas.map(f => f.data || 0));
+  criar("small", "", [atual.prof, atual.sala, atual.tema, `${minhas.length} foto(s)`, ultima && "última em " + dia(ultima)].filter(Boolean).join(" • "), tela);
+  const albuns = atual.albuns || [];
+  const c = criar("div", "chips", "", tela);
+  [["", "Todas"], ["*", "Favoritas"], ...albuns.map(a => [a, a])].forEach(([v, t]) => chip(t, c, () => { filtro = v; mostrar(); }, filtro === v));
+  chip("＋ Álbum", c, novoAlbum);
+  const barra = criar("div", "barra", "", tela);
+  escolher("📷 Tirar foto", true, barra);
+  escolher("🖼️ Galeria", false, barra);
+  galeria(minhas.filter(f => (!filtro || (filtro === "*" ? f.fav : f.album === filtro)) && (f.desc || "").toLowerCase().includes(termo)), tela);
+  $("menu").onclick = () => opcoes(minhas);
+}
+
+function opcoes(minhas) {
+  const j = janela();
+  criar("b", "titulo", atual.nome, j);
+  botao("Editar disciplina", () => formulario(atual), "cinza", j);
+  const album = filtro;
+  if ((atual.albuns || []).includes(album)) botao("Remover o álbum “" + album + "”", () => confirmar("Remover o álbum? As fotos continuam na disciplina.", async () => {
+    atual.albuns = atual.albuns.filter(a => a !== album);
+    await mudar("fotos", s => minhas.filter(f => f.album === album).forEach(f => s.put({...f, album: ""})));
+    await mudar("pastas", s => s.put(atual));
+    filtro = ""; mostrar();
+  }), "cinza", j);
   botao("Apagar disciplina", () => confirmar("Apagar a disciplina e todas as fotos dela?", async () => {
     await mudar("fotos", s => minhas.forEach(f => s.delete(f.id)));
     await mudar("pastas", s => s.delete(atual.id));
     inicio();
-  }), "vermelho", tela);
+  }), "perigo", j);
+  botao("Fechar", fechar, "cinza", j);
 }
 
-function escolher(texto, camera, onde) {
+function novoAlbum() {
+  const j = janela();
+  criar("b", "", "Novo álbum", j);
+  const i = criar("input", "", "", j);
+  i.placeholder = "Ex: Unidade 1 - Introdução";
+  botao("Criar", async () => {
+    const nome = i.value.trim();
+    if (!nome || nome === "*") return i.focus();
+    atual.albuns = [...new Set([...(atual.albuns || []), nome])];
+    await mudar("pastas", s => s.put(atual));
+    filtro = nome; fechar(); mostrar();
+  }, "", j);
+  botao("Cancelar", fechar, "cinza", j);
+}
+
+async function reduzir(arquivo) {
+  try {
+    const b = await createImageBitmap(arquivo);
+    const k = Math.min(1, 2000 / Math.max(b.width, b.height));
+    const tela = document.createElement("canvas");
+    tela.width = b.width * k; tela.height = b.height * k;
+    tela.getContext("2d").drawImage(b, 0, 0, tela.width, tela.height);
+    const menor = await new Promise(ok => tela.toBlob(ok, "image/jpeg", 0.85));
+    return menor && menor.size < arquivo.size ? menor : arquivo;
+  } catch { return arquivo; }
+}
+
+async function camera() {
+  const pasta = atual.id, album = filtro === "*" ? "" : filtro;
+  let novo;
+  try {
+    novo = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: "environment"}, width: {ideal: 2560}, height: {ideal: 1440}}});
+  } catch (e) {
+    const j = janela();
+    criar("b", "titulo", "Não consegui abrir a câmera", j);
+    criar("p", "", "Toque no ícone à esquerda do endereço, abra Permissões e permita a Câmera. Depois recarregue a página. (" + e.name + ")", j);
+    return botao("Fechar", fechar, "cinza", j);
+  }
+  const j = janela();
+  fluxo = novo;
+  const v = criar("video", "", "", j);
+  v.muted = v.autoplay = v.playsInline = true;
+  v.style.cssText = "width:100%;max-height:60vh;background:#000";
+  v.srcObject = novo; v.play();
+  const aviso = criar("p", "", "Aponte para a lousa e toque em Capturar.", j);
+  let total = 0;
+  botao("📷 Capturar", async () => {
+    if (!v.videoWidth) return;
+    const tela = document.createElement("canvas");
+    tela.width = v.videoWidth; tela.height = v.videoHeight;
+    tela.getContext("2d").drawImage(v, 0, 0);
+    const img = await new Promise(ok => tela.toBlob(ok, "image/jpeg", 0.9));
+    await mudar("fotos", s => s.add({pasta, album, img, data: Date.now()}));
+    navigator.storage?.persist?.();
+    aviso.textContent = "✓ " + (++total) + " foto(s) salva(s)";
+  }, "", j);
+  botao("Concluir", () => { fechar(); mostrar(); }, "cinza", j);
+}
+
+function escolher(texto, usarCamera, onde) {
+  if (usarCamera) return botao(texto, camera, "", onde);
   const l = criar("label", "btn", texto, onde);
   const i = criar("input", "", "", l);
   i.type = "file"; i.accept = "image/*"; i.hidden = true;
-  if (camera) i.capture = "environment"; else i.multiple = true;
+  i.multiple = true;
   i.onchange = async () => {
-    const arquivos = [...i.files], pasta = atual.id;
-    await mudar("fotos", s => arquivos.forEach(a => s.add({pasta, img: a})));
+    const pasta = atual.id, album = filtro === "*" ? "" : filtro, novas = [];
+    for (const a of i.files) novas.push({pasta, album, img: await reduzir(a), data: Date.now()});
+    await mudar("fotos", s => novas.forEach(f => s.add(f)));
+    navigator.storage?.persist?.();
     mostrar();
   };
 }
@@ -206,24 +324,83 @@ function formulario(p) {
 
 function ajuda() {
   const j = janela();
-  criar("b", "", "Como usar", j);
-  criar("p", "", "Toque em uma disciplina para tirar foto ou pegar da galeria. Toque na foto para ampliar, baixar ou apagar.", j);
-  criar("p", "", "As fotos ficam só neste navegador. Se limpar os dados dele, elas somem. Guarde cópia das importantes.", j);
+  criar("b", "", "Como usar (versão 6)", j);
+  criar("p", "", "Abra uma disciplina para adicionar fotos. Crie álbuns para separar por unidade: a foto entra no álbum que estiver marcado. Toque na foto para descrever, favoritar, compartilhar ou apagar.", j);
+  criar("p", "", "As fotos ficam só neste navegador. Exporte um backup de vez em quando e guarde em outro lugar.", j);
   botao("Entendi", fechar, "", j);
 }
 
 function abrir(f, url) {
   const j = janela();
   criar("img", "", "", j).src = url;
-  botao("Fechar", fechar, "cinza", j);
-  botao("Baixar", () => {
+  const ficha = criar("div", "box ficha", "", j);
+  criar("b", "titulo", "Ficha da foto", ficha);
+  criar("span", "rotulo", "Data", ficha);
+  criar("span", "", dia(f.data), ficha);
+  criar("span", "rotulo", "Descrição", ficha);
+  const d = criar("input", "", "", ficha);
+  d.placeholder = "Descrição (ex: conteúdo para prova)"; d.value = f.desc || "";
+  criar("span", "rotulo", "Unidade", ficha);
+  const sel = criar("select", "", "", ficha);
+  ["", ...(pastas.find(p => p.id === f.pasta)?.albuns || [])].forEach(a => criar("option", "", a || "Sem álbum", sel).value = a);
+  sel.value = f.album || "";
+  const salvar = () => { f.desc = d.value.trim(); f.album = sel.value; return mudar("fotos", s => s.put(f)); };
+  botao("Salvar", async () => { await salvar(); fechar(); mostrar(); }, "", j);
+  const barra = criar("div", "barra", "", j);
+  botao(f.fav ? "★ Favorita" : "☆ Favoritar", async () => { f.fav = !f.fav; await salvar(); fechar(); mostrar(); }, "cinza", barra);
+  botao("↗ Enviar", async () => {
+    const arquivo = new File([f.img], "foto-" + f.id + ".jpg", {type: f.img.type || "image/jpeg"});
+    if (!navigator.canShare?.({files: [arquivo]})) return alert("Este navegador não compartilha fotos. Use Baixar.");
+    try { await navigator.share({files: [arquivo]}); } catch {}
+  }, "cinza", barra);
+  botao("↓ Baixar", () => {
     const a = document.createElement("a");
     a.href = url; a.download = "foto-" + f.id + ".jpg"; a.click();
-  }, "", j);
+  }, "cinza", barra);
   botao("Apagar foto", () => confirmar("Apagar esta foto?", async () => {
     await mudar("fotos", s => s.delete(f.id));
     mostrar();
-  }), "vermelho", j);
+  }), "perigo", j);
+  botao("Fechar", fechar, "cinza", j);
+}
+
+const texto64 = blob => new Promise(ok => {
+  const r = new FileReader();
+  r.onload = () => ok(r.result);
+  r.readAsDataURL(blob);
+});
+async function exportar() {
+  const partes = ['{"pastas":', JSON.stringify(pastas), ',"fotos":['];
+  for (let n = 0; n < fotos.length; n++)
+    partes.push((n ? "," : "") + JSON.stringify({...fotos[n], img: await texto64(fotos[n].img)}));
+  partes.push("]}");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(partes, {type: "application/json"}));
+  a.download = "backup-fotos-aulas.json"; a.click();
+}
+async function importar(arquivo) {
+  try {
+    const b = JSON.parse(await arquivo.text()), mapa = {};
+    for (const p of b.pastas) {
+      const igual = (await todos("pastas")).find(x => x.nome === p.nome);
+      const {id, ...resto} = p;
+      const dados = igual ? {...igual, albuns: [...new Set([...(igual.albuns || []), ...(p.albuns || [])])]} : resto;
+      let novo;
+      await mudar("pastas", s => { const r = s.put(dados); r.onsuccess = () => novo = r.result; });
+      mapa[id] = novo;
+    }
+    const chave = f => [f.pasta, f.data || 0, f.img.size].join("|");
+    const tem = new Set((await todos("fotos")).map(chave));
+    const novas = [];
+    for (const {id, ...f} of b.fotos) {
+      f.img = await (await fetch(f.img)).blob();
+      f.pasta = mapa[f.pasta];
+      if (f.pasta && !tem.has(chave(f))) novas.push(f);
+    }
+    await mudar("fotos", s => novas.forEach(f => s.add(f)));
+    alert("Backup importado: " + novas.length + " foto(s) nova(s).");
+    inicio();
+  } catch { alert("Não consegui ler esse arquivo de backup."); }
 }
 </script>
 </body>
