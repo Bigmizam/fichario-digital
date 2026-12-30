@@ -61,7 +61,6 @@ nav button:first-child{color:var(--azul)}
 <div id="modal"></div>
 <nav>
   <button onclick="inicio()"><span>⌂</span>Início</button>
-  <button onclick="formulario()"><span>＋</span>Nova Disciplina</button>
   <button onclick="ajuda()"><span>?</span>Ajuda</button>
 </nav>
 <script>
@@ -169,7 +168,7 @@ async function mostrar() {
     criar("small", "", "›", c);
     c.onclick = () => entrar(p);
   });
-  botao("＋ Nova disciplina", () => formulario(), "cinza", tela);
+  botao("＋ Nova disciplina", () => formulario(), "", tela);
 
   const achadas = termo ? fotos.filter(f => (f.desc || "").toLowerCase().includes(termo)) : [...fotos].sort((a, b) => (b.data || 0) - (a.data || 0)).slice(0, 3);
   if (achadas.length) {
@@ -324,7 +323,7 @@ function formulario(p) {
 
 function ajuda() {
   const j = janela();
-  criar("b", "", "Como usar (versão 6)", j);
+  criar("b", "", "Como usar (versão 10)", j);
   criar("p", "", "Abra uma disciplina para adicionar fotos. Crie álbuns para separar por unidade: a foto entra no álbum que estiver marcado. Toque na foto para descrever, favoritar, compartilhar ou apagar.", j);
   criar("p", "", "As fotos ficam só neste navegador. Exporte um backup de vez em quando e guarde em outro lugar.", j);
   botao("Entendi", fechar, "", j);
