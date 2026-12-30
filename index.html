@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fotos das Aulas</title>
+<style>
+body{font-family:sans-serif;margin:0;padding:16px}
+button,label{display:block;box-sizing:border-box;width:100%;padding:16px;margin:8px 0;border:0;border-radius:10px;background:#2563eb;color:#fff;font-size:18px;text-align:center}
+.pasta{background:#e5e7eb;color:#111}
+.sec{background:#6b7280}
+#grade{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+img{width:100%;aspect-ratio:1;object-fit:cover}
+#ver{display:none;position:fixed;inset:0;background:#000;padding:16px;overflow:auto}
+#ver img{aspect-ratio:auto;max-height:60vh;object-fit:contain}
+</style>
+</head>
+<body>
+<h2 id="titulo"></h2>
+<div id="tela"></div>
+<div id="ver"></div>
+<script>
+let db, atual = null;
+const $ = id => document.getElementById(id);
+const pedido = indexedDB.open("fotosAulas", 1);
+pedido.onupgradeneeded = () => {
+  pedido.result.createObjectStore("pastas", {keyPath:"id", autoIncrement:true});
+  pedido.result.createObjectStore("fotos", {keyPath:"id", autoIncrement:true});
+};
+pedido.onsuccess = () => { db = pedido.result; mostrar(); };
+
+const loja = (n, modo) => db.transaction(n, modo).objectStore(n);
+const todos = n => new Promise(ok => { const r = loja(n).getAll(); r.onsuccess = () => ok(r.result); });
+const mudar = (n, f) => new Promise(ok => {
+  const t = db.transaction(n, "readwrite");
+  f(t.objectStore(n));
+  t.oncomplete = ok;
+  t.onabort = () => alert("Não consegui salvar. Veja se há espaço no celular.");
+});
+
+function botao(texto, acao, classe, onde = $("tela")) {
+  const b = document.createElement("button");
+  b.textContent = texto; b.onclick = acao; b.className = classe || "";
+  onde.appendChild(b);
+}
+
+function escolher(texto, camera) {
+  const l = document.createElement("label");
+  l.textContent = texto;
+  const i = document.createElement("input");
+  i.type = "file"; i.accept = "image/*"; i.hidden = true;
+  if (camera) i.capture = "environment"; else i.multiple = true;
+  i.onchange = async () => {
+    const arquivos = [...i.files];
+    await mudar("fotos", s => arquivos.forEach(a => s.add({pasta: atual.id, img: a})));
+    mostrar();
+  };
+  l.appendChild(i);
+  $("tela").appendChild(l);
+}
+
+async function mostrar() {
+  const lista = await todos(atual ? "fotos" : "pastas");
+  $("tela").innerHTML = "";
+  $("titulo").textContent = atual ? atual.nome : "Minhas disciplinas";
+  if (!atual) {
+    botao("+ Nova disciplina", async () => {
+      const nome = prompt("Nome da disciplina:");
+      if (nome) { await mudar("pastas", s => s.add({nome})); mostrar(); }
+    });
+    lista.forEach(p => botao("📁 " + p.nome, () => { atual = p; mostrar(); }, "pasta"));
+    return;
+  }
+  botao("← Voltar", () => { atual = null; mostrar(); }, "sec");
+  escolher("📷 Tirar foto", true);
+  escolher("🖼️ Pegar da galeria", false);
+  const grade = document.createElement("div");
+  grade.id = "grade";
+  lista.filter(f => f.pasta === atual.id).forEach(f => {
+    const img = document.createElement("img");
+    img.src = URL.createObjectURL(f.img);
+    img.onclick = () => abrir(f, img.src);
+    grade.appendChild(img);
+  });
+  $("tela").appendChild(grade);
+}
+
+function abrir(f, url) {
+  const v = $("ver");
+  v.innerHTML = "";
+  v.style.display = "block";
+  const img = document.createElement("img");
+  img.src = url;
+  v.appendChild(img);
+  botao("Fechar", () => v.style.display = "none", "sec", v);
+  botao("Baixar", () => {
+    const a = document.createElement("a");
+    a.href = url; a.download = "foto-" + f.id + ".jpg"; a.click();
+  }, "", v);
+  botao("Apagar", async () => {
+    if (!confirm("Apagar esta foto?")) return;
+    await mudar("fotos", s => s.delete(f.id));
+    v.style.display = "none";
+    mostrar();
+  }, "sec", v);
+}
+</script>
+</body>
+</html>
