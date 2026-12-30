@@ -7,43 +7,76 @@
 <title>Fotos das Aulas</title>
 <style>
 *{box-sizing:border-box}
-body{font-family:system-ui,sans-serif;margin:0;background:#f4f4fb;color:#1f2040;padding-bottom:90px}
-header{background:linear-gradient(135deg,#4f46e5,#9333ea);color:#fff;padding:24px 20px;border-radius:0 0 24px 24px}
+body{font-family:system-ui,sans-serif;margin:0;background:#f6f7fb;color:#111836;padding-bottom:90px}
+header{background:linear-gradient(135deg,#3f51d0,#7c2bbd);color:#fff;padding:20px 16px}
 h1{margin:0;font-size:24px}
+h2{font-size:19px;margin:20px 0 12px}
+header p{margin:4px 0 0;opacity:.85;font-size:14px}
+#busca{width:100%;margin-top:14px;padding:14px;border-radius:12px;border:1px solid #fff5;background:#fff2;color:#fff;font-size:15px}
+#busca::placeholder{color:#fffc}
 main{padding:16px}
-#grade{display:grid;gap:12px;grid-template-columns:1fr 1fr}
-#grade.fotos{gap:6px;grid-template-columns:1fr 1fr 1fr;margin-top:12px}
-.card{border:0;border-radius:18px;padding:18px;color:#fff;font-size:17px;text-align:left;min-height:110px}
-.card small{display:block;margin-top:8px;opacity:.85}
-img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}
-.btn{display:block;width:100%;border:0;border-radius:14px;padding:15px;margin-bottom:8px;background:#4f46e5;color:#fff;font-size:17px;text-align:center}
+.box{background:#fff;border:1px solid #e3e5ee;border-radius:14px;padding:16px;box-shadow:0 2px 6px #0001}
+.box p{margin:6px 0;color:#545a74;font-size:14px}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.card{background:#fff;border:2px solid var(--c);border-radius:14px;padding:10px;text-align:left;color:inherit;font:inherit;display:flex;flex-direction:column;gap:8px}
+.topo{display:flex;gap:8px;align-items:center}
+.icone{flex:none;width:36px;height:36px;border-radius:9px;display:grid;place-items:center;font-size:18px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 15%,#fff)}
+.card b{font-size:14px;display:block}
+small{color:#545a74;font-size:12px}
+.pe{border-top:1px solid #e3e5ee;padding-top:8px;margin-top:auto;display:flex;flex-direction:column;gap:6px}
+.tag{align-self:flex-end;background:color-mix(in srgb,var(--c) 14%,#fff);color:var(--c);border-radius:7px;padding:4px 9px;font-size:12px;font-weight:600}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;margin-top:10px;background:#4f46e5;color:#fff;font-size:16px;text-align:center}
 .cinza{background:#6b7280}
 .vermelho{background:#dc2626}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;box-shadow:0 -2px 10px #0002}
-nav button{flex:1;border:0;background:none;padding:14px 0;font-size:14px;color:#4f46e5}
-#ver{display:none;position:fixed;inset:0;background:#000;padding:16px;overflow:auto;z-index:2}
-#ver img{aspect-ratio:auto;max-height:60vh;object-fit:contain;margin-bottom:12px}
+.fotos{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:12px}
+.fotos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #e3e5ee}
+nav button{flex:1;border:0;background:none;padding:10px 0;font-size:13px;color:#6b7080}
+nav button span{display:block;font-size:22px}
+nav button:first-child{color:#4f46e5}
+#modal{display:none;position:fixed;inset:0;background:#000c;padding:16px;overflow:auto;z-index:2}
+#modal .box{max-width:480px;margin:0 auto}
+#modal input{width:100%;padding:12px;margin-top:8px;border:1px solid #c9ccda;border-radius:10px;font-size:16px}
+#modal img{width:100%;max-height:60vh;object-fit:contain}
 </style>
 </head>
 <body>
-<header><h1 id="titulo">Fotos das Aulas</h1></header>
+<header>
+  <h1>📖 Fotos das Aulas</h1>
+  <p>Organize suas fotos de estudo por disciplina</p>
+  <p><b>Olá, Estudante! 👋</b></p>
+  <input id="busca" type="search" placeholder="🔍 Buscar disciplina, professor ou tema...">
+</header>
 <main id="tela"></main>
-<div id="ver"></div>
+<div id="modal"></div>
 <nav>
-  <button onclick="inicio()">🏠<br>Início</button>
-  <button onclick="nova()">➕<br>Nova Disciplina</button>
-  <button onclick="ajuda()">❓<br>Ajuda</button>
+  <button onclick="inicio()"><span>🏠</span>Início</button>
+  <button onclick="formulario()"><span>➕</span>Nova Disciplina</button>
+  <button onclick="ajuda()"><span>❓</span>Ajuda</button>
 </nav>
 <script>
-let db, atual = null;
-const cores = ["#4f46e5","#0d9488","#ea580c","#db2777","#2563eb","#7c3aed"];
 const $ = id => document.getElementById(id);
+const cores = ["#3b76e8","#e8761c","#14919b","#24924f","#9446e0","#dc4444"];
+const icones = ["∫","⚛","</>","⌬","📐","[ ]"];
+let db, atual = null, pastas = [], fotos = [], links = [];
+
 const pedido = indexedDB.open("fotosAulas", 1);
 pedido.onupgradeneeded = () => {
   pedido.result.createObjectStore("pastas", {keyPath:"id", autoIncrement:true});
   pedido.result.createObjectStore("fotos", {keyPath:"id", autoIncrement:true});
 };
-pedido.onsuccess = () => { db = pedido.result; mostrar(); };
+pedido.onsuccess = async () => {
+  db = pedido.result;
+  // Remove os exemplos antigos que não foram editados nem têm fotos
+  const ex = ["Cálculo I|Prof. Carlos|Sala 204 • Ter/Qui","Física Geral II|Profª. Amanda|Lab 03 • Seg/Qua","Algoritmos e ED|Prof. Ricardo|Lab 12 • Sex","Química Orgânica|Profª. Maria|Sala 101 • Ter","Geometria Analítica|Prof. José|Sala 202 • Qui","Álgebra Linear|Prof. André|Sala 205 • Qua"];
+  if (!localStorage.getItem("semExemplos")) {
+    const usadas = (await todos("fotos")).map(f => f.pasta);
+    const sair = (await todos("pastas")).filter(p => ex.includes([p.nome,p.prof,p.sala].join("|")) && !p.tema && !usadas.includes(p.id));
+    await mudar("pastas", s => sair.forEach(p => s.delete(p.id)));
+    localStorage.setItem("semExemplos", "1");
+  }
+  inicio();
+};
 
 const todos = n => new Promise(ok => {
   const r = db.transaction(n).objectStore(n).getAll();
@@ -62,21 +95,136 @@ function criar(tag, classe, texto, onde) {
   onde.appendChild(e);
   return e;
 }
-function botao(texto, acao, classe = "", onde = $("tela")) {
+function botao(texto, acao, classe, onde) {
   criar("button", "btn " + classe, texto, onde).onclick = acao;
 }
-function inicio() { atual = null; $("ver").style.display = "none"; mostrar(); }
-async function nova() {
-  const nome = prompt("Nome da disciplina:");
-  if (nome) { await mudar("pastas", s => s.add({nome})); inicio(); }
+const fechar = () => $("modal").style.display = "none";
+function janela() {
+  $("modal").innerHTML = "";
+  $("modal").style.display = "block";
+  return criar("div", "box", "", $("modal"));
 }
-function ajuda() {
-  alert("Crie uma pasta para cada disciplina e adicione fotos.\n\nAs fotos ficam só neste navegador. Se limpar os dados dele, elas somem.");
+function inicio() { atual = null; $("busca").value = ""; fechar(); mostrar(); }
+$("busca").oninput = () => { atual = null; mostrar(); };
+
+async function mostrar() {
+  pastas = await todos("pastas");
+  fotos = await todos("fotos");
+  links.forEach(u => URL.revokeObjectURL(u)); links = [];
+  const tela = $("tela");
+  tela.innerHTML = "";
+  if (atual) return disciplina(tela);
+
+  const resumo = criar("div", "box", "", tela);
+  criar("b", "", "Organização de Estudos 🎓", resumo);
+  criar("p", "", "Suas fotos de lousa, slides e anotações divididas por matéria para facilitar suas revisões.", resumo);
+  const vazias = pastas.filter(p => !fotos.some(f => f.pasta === p.id)).length;
+  criar("small", "", `📚 ${pastas.length} disciplinas • 📝 ${fotos.length} fotos • ⚡ ${vazias} sem fotos`, resumo);
+  criar("h2", "", "Minhas Disciplinas", tela);
+
+  const termo = $("busca").value.toLowerCase();
+  const grade = criar("div", "grade", "", tela);
+  pastas.forEach((p, n) => {
+    if (![p.nome, p.prof, p.sala, p.tema].join(" ").toLowerCase().includes(termo)) return;
+    const c = criar("button", "card", "", grade);
+    c.style.setProperty("--c", cores[n % 6]);
+    const topo = criar("div", "topo", "", c);
+    criar("span", "icone", icones[n % 6], topo);
+    const t = criar("div", "", "", topo);
+    criar("b", "", p.nome, t);
+    criar("small", "", p.prof || "", t);
+    const total = fotos.filter(f => f.pasta === p.id).length;
+    if (total) criar("span", "tag", total + (total > 1 ? " fotos" : " foto"), c);
+    const pe = criar("div", "pe", "", c);
+    criar("small", "", p.sala || "", pe);
+    criar("span", "tag", "Ver fotos", pe);
+    c.onclick = () => { atual = p; mostrar(); scrollTo(0, 0); };
+  });
+  botao("➕ Cadastrar Nova Disciplina", () => formulario(), "", tela);
 }
-function escolher(texto, camera) {
-  const l = criar("label", "btn", texto, $("tela"));
+
+function disciplina(tela) {
+  criar("h2", "", atual.nome, tela);
+  criar("small", "", [atual.prof, atual.sala, atual.tema].filter(Boolean).join(" • "), tela);
+  escolher("📷 Tirar foto", true, tela);
+  escolher("🖼️ Pegar da galeria", false, tela);
+  const grade = criar("div", "fotos", "", tela);
+  const minhas = fotos.filter(f => f.pasta === atual.id);
+  minhas.forEach(f => {
+    const img = criar("img", "", "", grade);
+    img.src = URL.createObjectURL(f.img);
+    links.push(img.src);
+    img.onclick = () => abrir(f, img.src);
+  });
+  botao("✏️ Editar disciplina", () => formulario(atual), "cinza", tela);
+  botao("Apagar disciplina", () => confirmar("Apagar a disciplina e todas as fotos dela?", async () => {
+    await mudar("fotos", s => minhas.forEach(f => s.delete(f.id)));
+    await mudar("pastas", s => s.delete(atual.id));
+    inicio();
+  }), "vermelho", tela);
+}
+
+function escolher(texto, camera, onde) {
+  const l = criar("label", "btn", texto, onde);
   const i = criar("input", "", "", l);
   i.type = "file"; i.accept = "image/*"; i.hidden = true;
   if (camera) i.capture = "environment"; else i.multiple = true;
   i.onchange = async () => {
-    const arquivos = [...i.
+    const arquivos = [...i.files], pasta = atual.id;
+    await mudar("fotos", s => arquivos.forEach(a => s.add({pasta, img: a})));
+    mostrar();
+  };
+}
+
+function confirmar(pergunta, sim) {
+  const j = janela();
+  criar("b", "", pergunta, j);
+  botao("Sim, apagar", async () => { fechar(); await sim(); }, "vermelho", j);
+  botao("Cancelar", fechar, "cinza", j);
+}
+
+function formulario(p) {
+  const j = janela();
+  criar("b", "", p ? "Editar disciplina" : "Nova disciplina", j);
+  const campos = {nome:"Nome da disciplina", prof:"Professor(a)", sala:"Sala e dias (ex: Sala 204 • Ter)", tema:"Temas (opcional)"};
+  const entradas = {};
+  for (const k in campos) {
+    const i = criar("input", "", "", j);
+    i.placeholder = campos[k]; i.value = p?.[k] || "";
+    entradas[k] = i;
+  }
+  botao("Salvar", async () => {
+    const dados = p ? {...p} : {};
+    for (const k in entradas) dados[k] = entradas[k].value.trim();
+    if (!dados.nome) return entradas.nome.focus();
+    await mudar("pastas", s => s.put(dados));
+    fechar();
+    if (p) { atual = dados; mostrar(); } else inicio();
+  }, "", j);
+  botao("Cancelar", fechar, "cinza", j);
+}
+
+function ajuda() {
+  const j = janela();
+  criar("b", "", "Como usar", j);
+  criar("p", "", "Toque em uma disciplina para tirar foto ou pegar da galeria. Toque na foto para ampliar, baixar ou apagar.", j);
+  criar("p", "", "As fotos ficam só neste navegador. Se limpar os dados dele, elas somem. Guarde cópia das importantes.", j);
+  botao("Entendi", fechar, "", j);
+}
+
+function abrir(f, url) {
+  const j = janela();
+  criar("img", "", "", j).src = url;
+  botao("Fechar", fechar, "cinza", j);
+  botao("Baixar", () => {
+    const a = document.createElement("a");
+    a.href = url; a.download = "foto-" + f.id + ".jpg"; a.click();
+  }, "", j);
+  botao("Apagar foto", () => confirmar("Apagar esta foto?", async () => {
+    await mudar("fotos", s => s.delete(f.id));
+    mostrar();
+  }), "vermelho", j);
+}
+</script>
+</body>
+</html>
