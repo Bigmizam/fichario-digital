@@ -58,6 +58,46 @@ main.inicio{display:flex;flex-direction:column;min-height:calc(100vh - 150px);mi
 .nota button{border:0;background:none;color:var(--cinza);font-size:16px;padding:4px 8px}
 #nova-nota{width:100%;padding:11px;border:1px solid var(--linha);border-radius:8px;font-size:16px}
 </style>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{color:var(--texto,#1c2433);font-family:var(--corpo,Inter,system-ui,sans-serif)}
+button,input,select,.btn{font-family:inherit}
+h1,h2,.titulo,.icone{font-family:var(--titulo,Newsreader,Georgia,serif)}
+.box,.card,nav,input,select,#modal input,#modal select{background:var(--cartao,#fff);color:var(--texto,#1c2433)}
+#modal .box{background:var(--fundo)}
+.icone,.pill{background:var(--suave,#e9eef5)}
+.btn{color:var(--sobre,#fff)}
+.cinza{background:var(--cartao,#fff);color:var(--azul)}
+.vermelho{color:#fff}
+.perigo{color:var(--perigo)}
+.chip.on{background:none}
+[data-tema=escuro]{--fundo:#12161f;--cartao:#1b2130;--texto:#e8ebf2;--azul:#9dbcf0;--sobre:#0f1420;--linha:#2e374b;--cinza:#a3adc0;--suave:#27324a;--perigo:#f08a7e}
+[data-tema=retro]{--fundo:#a9b691;--cartao:#a9b691;--texto:#1d2318;--azul:#1d2318;--sobre:#b7c49f;--linha:#1d2318;--cinza:#2f3826;--suave:#98a680;--perigo:#6e1f14}
+[data-tema=ambar]{--fundo:#2a1a08;--cartao:#2a1a08;--texto:#f0b84a;--azul:#f0b84a;--sobre:#2a1a08;--linha:#b88a34;--cinza:#c99c49;--suave:#40290d;--perigo:#ff8a6a}
+[data-tema=retro],[data-tema=ambar]{--corpo:"IBM Plex Mono",monospace;--titulo:"IBM Plex Mono",monospace}
+:is([data-tema=retro],[data-tema=ambar]) :is(.box,.card,.btn,.icone,.pill,input,select,.fotos img){border-radius:0}
+:is([data-tema=retro],[data-tema=ambar]) :is(.box,.card,.btn:not(.perigo),input,select){border:2px solid var(--linha)}
+:is([data-tema=retro],[data-tema=ambar]) h1{font-size:16px;flex:none;margin-right:auto;background:var(--azul);color:var(--sobre);padding:6px 10px}
+:is([data-tema=retro],[data-tema=ambar]) h2{font-size:14px;text-transform:uppercase;letter-spacing:.12em}
+:is([data-tema=retro],[data-tema=ambar]) :is(header,nav){border-color:var(--linha);border-width:2px}
+[data-tema=retro] :is(#lupa,.barra .btn){filter:grayscale(1)}
+[data-fonte=classica]{--corpo:Inter,system-ui,sans-serif;--titulo:Newsreader,Georgia,serif}
+[data-fonte=redonda]{--corpo:Nunito,system-ui,sans-serif;--titulo:Nunito,system-ui,sans-serif}
+[data-fonte=maquina]{--corpo:"IBM Plex Mono",monospace;--titulo:"IBM Plex Mono",monospace}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+[data-tema=ciber]{--fundo:#0b0620;--cartao:#150c33;--texto:#e6f7ff;--azul:#22e8ff;--sobre:#0b0620;--linha:#7a2a9e;--cinza:#b3a8e0;--suave:#2a1457;--perigo:#ff5c7a;--corpo:"Chakra Petch",sans-serif;--titulo:Orbitron,sans-serif}
+[data-tema=ciber] body{background:linear-gradient(#ff2bd612 1px,transparent 1px) 0 0/100% 28px,linear-gradient(90deg,#22e8ff10 1px,transparent 1px) 0 0/28px 100%,var(--fundo)}
+[data-tema=ciber] :is(h1,h2){text-transform:uppercase;letter-spacing:.08em;text-shadow:0 0 10px #ff2bd6}
+[data-tema=ciber] h1{font-size:17px}
+[data-tema=ciber] :is(.box,.card,.btn,.fotos img,input,select){border-radius:2px 14px}
+[data-tema=ciber] :is(.box,.card){border:1px solid #ff2bd6;box-shadow:0 0 12px #ff2bd655}
+[data-tema=ciber] .icone{border-radius:2px 12px;color:#22e8ff;box-shadow:inset 0 0 8px #22e8ff66}
+[data-tema=ciber] .btn:not(.cinza,.perigo,.vermelho){background:linear-gradient(90deg,#22e8ff,#ff6be6);border:0;font-weight:600;box-shadow:0 0 14px #22e8ff66}
+[data-tema=ciber] .cinza{border-color:#22e8ff}
+[data-tema=ciber] :is(header,nav){border-color:#22e8ff;box-shadow:0 0 12px #22e8ff55}
+</style>
 </head>
 <body>
 <header>
@@ -71,6 +111,7 @@ main.inicio{display:flex;flex-direction:column;min-height:calc(100vh - 150px);mi
 <div id="modal"></div>
 <nav>
   <button onclick="inicio()"><span>⌂</span>Início</button>
+  <button onclick="aparencia()"><span>◐</span>Aparência</button>
   <button onclick="ajuda()"><span>?</span>Ajuda</button>
 </nav>
 <script>
@@ -364,7 +405,7 @@ function formulario(p) {
 
 function ajuda() {
   const j = janela();
-  criar("b", "", "Como usar (versão 14)", j);
+  criar("b", "", "Como usar (versão 16)", j);
   criar("p", "", "Abra uma disciplina para adicionar fotos. Crie álbuns para separar por unidade: a foto entra no álbum que estiver marcado. Toque na foto para descrever, favoritar, compartilhar ou apagar.", j);
   criar("p", "", "As fotos ficam só neste navegador. Exporte um backup de vez em quando e guarde em outro lugar.", j);
   botao("Entendi", fechar, "", j);
@@ -444,6 +485,32 @@ async function importar(arquivo) {
     inicio();
   } catch { alert("Não consegui ler esse arquivo de backup."); }
 }
+</script>
+<script>
+const temas = {"":"Clássico", escuro:"Escuro", retro:"Retrô verde", ambar:"Retrô âmbar", ciber:"Cyberpunk"};
+const letras = {"":"A do tema", classica:"Clássica", redonda:"Arredondada", maquina:"Máquina de escrever"};
+const ler = k => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
+function aplicar() {
+  const r = document.documentElement;
+  r.dataset.tema = ler("tema"); r.dataset.fonte = ler("fonte");
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(r).getPropertyValue("--fundo").trim();
+}
+function aparencia() {
+  const j = janela();
+  criar("b", "titulo", "Aparência", j);
+  [["tema", "Tema", temas], ["fonte", "Letra", letras]].forEach(([chave, nome, opcoes]) => {
+    criar("span", "rotulo", nome, j);
+    for (const v in opcoes) {
+      const ligado = ler(chave) === v;
+      botao((ligado ? "✓ " : "") + opcoes[v], () => {
+        try { localStorage.setItem(chave, v); } catch {}
+        aplicar(); aparencia();
+      }, ligado ? "" : "cinza", j);
+    }
+  });
+  botao("Pronto", fechar, "", j);
+}
+aplicar();
 </script>
 <script>navigator.serviceWorker?.register("sw.js");</script>
 </body>
