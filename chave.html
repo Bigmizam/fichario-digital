@@ -1,0 +1,9 @@
+<!DOCTYPE html><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<body style="font-family:sans-serif;padding:16px">
+<h3>Converter a chave em texto</h3><p>O arquivo não é enviado a lugar nenhum.</p>
+<input type="file" id="f"><textarea id="t" rows="6" style="width:100%;margin:12px 0"></textarea>
+<button id="c" style="padding:12px;width:100%">Copiar</button>
+<script>
+f.onchange = () => { const r = new FileReader(); r.onload = () => t.value = r.result.split(",")[1]; r.readAsDataURL(f.files[0]); };
+c.onclick = async () => { await navigator.clipboard.writeText(t.value); c.textContent = "Copiado"; };
+</script>

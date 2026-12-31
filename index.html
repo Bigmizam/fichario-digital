@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f7f6f2">
 <title>Fichário Digital</title>
 <link rel="manifest" href="manifest.json">
@@ -97,6 +97,26 @@ h1,h2,.titulo,.icone{font-family:var(--titulo,Newsreader,Georgia,serif)}
 [data-tema=ciber] .btn:not(.cinza,.perigo,.vermelho){background:linear-gradient(90deg,#22e8ff,#ff6be6);border:0;font-weight:600;box-shadow:0 0 14px #22e8ff66}
 [data-tema=ciber] .cinza{border-color:#22e8ff}
 [data-tema=ciber] :is(header,nav){border-color:#22e8ff;box-shadow:0 0 12px #22e8ff55}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Cabin+Sketch:wght@700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+[data-tema=quadro]{--fundo:#1f4a35;--cartao:#24533c;--texto:#f4f6ee;--azul:#ffe58a;--sobre:#1f4a35;--linha:#b9cdbf;--cinza:#d3e2d6;--suave:#316a4e;--perigo:#ffb8ac;--corpo:"Patrick Hand",cursive;--titulo:"Cabin Sketch",cursive}
+[data-tema=quadro] body{font-size:18px;background:radial-gradient(ellipse at 20% 30%,#ffffff14,transparent 55%),radial-gradient(ellipse at 80% 75%,#ffffff0f,transparent 50%),var(--fundo)}
+[data-tema=quadro] :is(small,p,.rotulo,.chip,.pill){font-size:15px}
+[data-tema=quadro] :is(h1,h2,.titulo){color:#f4f6ee;text-shadow:1px 1px 2px #ffffff66;letter-spacing:.03em}
+[data-tema=quadro] :is(.box,.card,input,select){border:2px dashed var(--linha);border-radius:10px}
+[data-tema=quadro] .card:nth-of-type(3n+2) .icone{color:#ffb8d0}
+[data-tema=quadro] .card:nth-of-type(3n) .icone{color:#a8dcff}
+[data-tema=quadro] .icone{background:none;border:2px solid currentColor;border-radius:50%}
+[data-tema=quadro] .cinza{border:2px dashed var(--linha);color:#f4f6ee}
+[data-tema=quadro] .vermelho{background:#a93226;border-color:#a93226}
+[data-tema=quadro] header{border-bottom:8px solid #9a6a3a}
+[data-tema=quadro] nav{background:#1f4a35;border-top:8px solid #9a6a3a}
+</style>
+<style>
+header{padding-top:calc(10px + var(--safe-area-inset-top,env(safe-area-inset-top,0px)))}
+nav{padding-bottom:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))}
+#nova-data{width:100%;padding:10px;margin-top:8px}
 </style>
 </head>
 <body>
@@ -239,6 +259,30 @@ async function mostrar() {
   i.onchange = () => importar(i.files[0]);
 }
 
+const nativo = () => !!window.Capacitor?.isNativePlatform?.();
+const plugin = nome => window.Capacitor.Plugins[nome];
+async function agendar(n) {
+  if (!nativo() || !n.id) return;
+  const L = plugin("LocalNotifications");
+  try {
+    await L.cancel({notifications: [{id: n.id}]});
+    const at = new Date(n.quando);
+    if (n.feita || !(at > new Date())) return;
+    if ((await L.requestPermissions()).display !== "granted") return alert("Permita as notificações do app nas configurações do celular.");
+    await L.schedule({notifications: [{id: n.id, title: "Lembrete", body: n.texto, schedule: {at, allowWhileIdle: true}}]});
+  } catch { alert("Não consegui agendar o lembrete."); }
+}
+const reagendar = async () => { for (const n of lerNotas()) await agendar(n); };
+async function enviarArquivo(nome, partes, texto) {
+  const F = plugin("Filesystem"), alvo = {path: nome, directory: "CACHE", ...(texto && {encoding: "utf8"})};
+  try {
+    const {uri} = await F.writeFile({...alvo, data: partes[0]});
+    for (const data of partes.slice(1)) await F.appendFile({...alvo, data});
+    await plugin("Share").share({files: [uri]});
+  } catch (e) { if (!/cancel/i.test(e.message)) alert("Não consegui enviar o arquivo."); }
+}
+const fotoNativa = async f => enviarArquivo("foto-" + f.id + ".jpg", [(await texto64(f.img)).split(",")[1]]);
+
 const lerNotas = () => { try { return JSON.parse(localStorage.getItem("notas")) || []; } catch { return []; } };
 function gravarNotas(n) {
   try { localStorage.setItem("notas", JSON.stringify(n)); }
@@ -249,11 +293,15 @@ function anotacoes(tela) {
   const caixa = criar("div", "box", "", tela);
   const campo = criar("input", "", "", caixa);
   campo.id = "nova-nota"; campo.placeholder = "Ex: prova de cálculo dia 15";
+  const quando = criar("input", "", "", caixa);
+  quando.type = "datetime-local"; quando.id = "nova-data";
   const notas = lerNotas();
   const salvar = () => { gravarNotas(notas); mostrar(); };
   const adicionar = () => {
     const texto = campo.value.trim();
-    if (texto) { notas.unshift({texto}); salvar(); }
+    if (!texto) return;
+    const n = {texto, quando: quando.value, id: quando.value ? Math.floor(Date.now() / 1000) : 0};
+    notas.unshift(n); salvar(); agendar(n);
   };
   campo.onkeydown = e => { if (e.key === "Enter") adicionar(); };
   botao("Adicionar", adicionar, "", caixa);
@@ -261,9 +309,9 @@ function anotacoes(tela) {
     const linha = criar("div", "nota" + (n.feita ? " feita" : ""), "", caixa);
     const marca = criar("input", "", "", linha);
     marca.type = "checkbox"; marca.checked = !!n.feita;
-    marca.onchange = () => { n.feita = marca.checked; salvar(); };
-    criar("span", "", n.texto, linha);
-    criar("button", "", "✕", linha).onclick = () => confirmar("Apagar esta anotação?", () => { notas.splice(i, 1); salvar(); });
+    marca.onchange = () => { n.feita = marca.checked; salvar(); agendar(n); };
+    criar("span", "", n.texto + (n.quando ? " • ⏰ " + new Date(n.quando).toLocaleString("pt-BR", {dateStyle: "short", timeStyle: "short"}) : ""), linha);
+    criar("button", "", "✕", linha).onclick = () => confirmar("Apagar esta anotação?", () => { notas.splice(i, 1); salvar(); agendar({...n, feita: true}); });
   });
 }
 
@@ -405,7 +453,7 @@ function formulario(p) {
 
 function ajuda() {
   const j = janela();
-  criar("b", "", "Como usar (versão 16)", j);
+  criar("b", "", "Como usar (versão 18)", j);
   criar("p", "", "Abra uma disciplina para adicionar fotos. Crie álbuns para separar por unidade: a foto entra no álbum que estiver marcado. Toque na foto para descrever, favoritar, compartilhar ou apagar.", j);
   criar("p", "", "As fotos ficam só neste navegador. Exporte um backup de vez em quando e guarde em outro lugar.", j);
   botao("Entendi", fechar, "", j);
@@ -430,11 +478,13 @@ function abrir(f, url) {
   const barra = criar("div", "barra", "", j);
   botao(f.fav ? "★ Favorita" : "☆ Favoritar", async () => { f.fav = !f.fav; await salvar(); fechar(); mostrar(); }, "cinza", barra);
   botao("↗ Enviar", async () => {
+    if (nativo()) return fotoNativa(f);
     const arquivo = new File([f.img], "foto-" + f.id + ".jpg", {type: f.img.type || "image/jpeg"});
     if (!navigator.canShare?.({files: [arquivo]})) return alert("Este navegador não compartilha fotos. Use Baixar.");
     try { await navigator.share({files: [arquivo]}); } catch {}
   }, "cinza", barra);
   botao("↓ Baixar", () => {
+    if (nativo()) return fotoNativa(f);
     const a = document.createElement("a");
     a.href = url; a.download = "foto-" + f.id + ".jpg"; a.click();
   }, "cinza", barra);
@@ -455,6 +505,7 @@ async function exportar() {
   for (let n = 0; n < fotos.length; n++)
     partes.push((n ? "," : "") + JSON.stringify({...fotos[n], img: await texto64(fotos[n].img)}));
   partes.push('],"notas":' + JSON.stringify(lerNotas()) + "}");
+  if (nativo()) return enviarArquivo("backup-fotos-aulas.json", partes, true);
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(partes, {type: "application/json"}));
   a.download = "backup-fotos-aulas.json"; a.click();
@@ -481,13 +532,14 @@ async function importar(arquivo) {
     await mudar("fotos", s => novas.forEach(f => s.add(f)));
     const atuais = lerNotas();
     gravarNotas([...atuais, ...(b.notas || []).filter(n => !atuais.some(x => x.texto === n.texto))]);
+    await reagendar();
     alert("Backup importado: " + novas.length + " foto(s) nova(s).");
     inicio();
   } catch { alert("Não consegui ler esse arquivo de backup."); }
 }
 </script>
 <script>
-const temas = {"":"Clássico", escuro:"Escuro", retro:"Retrô verde", ambar:"Retrô âmbar", ciber:"Cyberpunk"};
+const temas = {"":"Clássico", escuro:"Escuro", retro:"Retrô verde", ambar:"Retrô âmbar", ciber:"Cyberpunk", quadro:"Quadro de giz"};
 const letras = {"":"A do tema", classica:"Clássica", redonda:"Arredondada", maquina:"Máquina de escrever"};
 const ler = k => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
 function aplicar() {
@@ -512,6 +564,7 @@ function aparencia() {
 }
 aplicar();
 </script>
-<script>navigator.serviceWorker?.register("sw.js");</script>
+<script>if (!window.Capacitor) navigator.serviceWorker?.register("sw.js");
+else window.addEventListener("load", reagendar);</script>
 </body>
 </html>
