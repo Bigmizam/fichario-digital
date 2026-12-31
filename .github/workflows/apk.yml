@@ -21,6 +21,7 @@ jobs:
           cd android/app
           sed -i 's|</manifest>|<uses-permission android:name="android.permission.CAMERA" /></manifest>|' src/main/AndroidManifest.xml
           sed -i "s/versionCode 1/versionCode $((100 + GITHUB_RUN_NUMBER))/" build.gradle
+          sed -i "s/versionName \"1.0\"/versionName \"$(grep -oP 'const VERSAO = "\K[^"]+' ../../index.html)\"/" build.gradle
           rm -rf src/main/res/mipmap-anydpi-v26
           for d in src/main/res/mipmap-*; do
             cp ../../icon-512.png $d/ic_launcher.png
