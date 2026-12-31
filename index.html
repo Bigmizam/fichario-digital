@@ -401,7 +401,51 @@ async function gerarPdf(lista) {
   } catch { alert("Não consegui gerar o PDF."); }
   finally { carregando(); }
 }
-const VERSAO = "2.1.0";
+const VERSAO = "2.2.0";
+function pedirChave(depois) {
+  const j = janela();
+  criar("b", "titulo", "Chave da IA", j);
+  criar("p", "", "Crie a sua em aistudio.google.com/apikey (maiores de 18 anos) e cole aqui. Ela fica só neste aparelho. Ao resumir, a foto é enviada ao Google, que no plano grátis pode usar o conteúdo. Evite rostos e dados pessoais.", j);
+  const i = criar("input", "", "", j);
+  i.type = "password"; i.placeholder = "Cole a chave";
+  botao("Salvar", () => {
+    if (!i.value.trim()) return i.focus();
+    localStorage.setItem("chaveIA", i.value.trim());
+    fechar(); depois?.();
+  }, "", j);
+  botao("Cancelar", fechar, "cinza", j);
+}
+async function resumir(f, url) {
+  const chave = localStorage.getItem("chaveIA");
+  if (!chave) return pedirChave(() => { abrir(f, url); resumir(f, url); });
+  carregando("A IA está lendo a foto...");
+  try {
+    const foto = await createImageBitmap(f.img), k = Math.min(1, 1600 / Math.max(foto.width, foto.height));
+    const c = document.createElement("canvas");
+    c.width = foto.width * k; c.height = foto.height * k;
+    c.getContext("2d").drawImage(foto, 0, 0, c.width, c.height);
+    const data = c.toDataURL("image/jpeg", 0.85).split(",")[1];
+    const pedido = "Você ajuda um estudante. Resuma em português o assunto desta foto de aula: o tema em uma linha e depois os pontos principais, curtos. Use texto simples, sem markdown. Use só o que dá para ler na foto e avise se algo estiver ilegível.";
+    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
+      method: "POST",
+      headers: {"Content-Type": "application/json", "x-goog-api-key": chave},
+      body: JSON.stringify({contents: [{parts: [{inline_data: {mime_type: "image/jpeg", data}}, {text: pedido}]}]})
+    });
+    const resp = await r.json();
+    if (!r.ok) {
+      const msg = resp.error?.message || "";
+      if (r.status === 429) return alert("Limite grátis atingido. Tente mais tarde.");
+      if (/api key/i.test(msg)) { localStorage.removeItem("chaveIA"); return alert("Chave inválida. Toque em Resumir e cole de novo."); }
+      return alert("A IA não respondeu (" + r.status + "). " + msg);
+    }
+    const texto = resp.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim();
+    if (!texto) return alert("A IA não conseguiu resumir essa foto.");
+    f.resumo = texto;
+    await mudar("fotos", s => s.put(f));
+    abrir(f, url);
+  } catch { alert("Não consegui falar com a IA. Verifique a internet."); }
+  finally { carregando(); }
+}
 async function verNovidade() {
   try {
     const r = await (await fetch("https://api.github.com/repos/Bigmizam/fichario-digital/releases/latest")).json();
@@ -593,9 +637,10 @@ function formulario(p) {
 
 function ajuda() {
   const j = janela();
-  criar("b", "", "Como usar (versão 19)", j);
+  criar("b", "", "Como usar (versão 20)", j);
   criar("p", "", "Abra uma disciplina para adicionar fotos. Crie álbuns para separar por unidade: a foto entra no álbum que estiver marcado. Toque na foto para descrever, favoritar, compartilhar ou apagar.", j);
   criar("p", "", "As fotos ficam só neste navegador. Exporte um backup de vez em quando e guarde em outro lugar.", j);
+  botao("Chave da IA", () => pedirChave(), "cinza", j);
   botao("Entendi", fechar, "", j);
 }
 
@@ -615,6 +660,12 @@ function abrir(f, url) {
   const sel = criar("select", "", "", ficha);
   ["", ...(pastas.find(p => p.id === f.pasta)?.albuns || [])].forEach(a => criar("option", "", a || "Sem álbum", sel).value = a);
   sel.value = f.album || "";
+  if (f.resumo) {
+    const r = criar("div", "box ficha", "", j);
+    criar("span", "rotulo", "Resumo da IA (confira antes de estudar)", r);
+    criar("div", "", f.resumo, r).style.whiteSpace = "pre-wrap";
+  }
+  botao(f.resumo ? "✨ Refazer resumo" : "✨ Resumir com IA", async () => { await salvar(); resumir(f, url); }, "", j);
   const salvar = () => { f.desc = d.value.trim(); f.album = sel.value; return mudar("fotos", s => s.put(f)); };
   botao("Salvar", async () => { await salvar(); fechar(); mostrar(); }, "", j);
   const barra = criar("div", "barra", "", j);
