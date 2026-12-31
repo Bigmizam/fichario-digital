@@ -1,0 +1,44 @@
+name: APK
+on: workflow_dispatch
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Montar
+        run: |
+          npm install
+          mkdir www
+          cp index.html manifest.json icon-*.png www/
+          npx cap add android
+          cd android/app
+          sed -i 's|</manifest>|<uses-permission android:name="android.permission.CAMERA" /></manifest>|' src/main/AndroidManifest.xml
+          sed -i "s/versionCode 1/versionCode $((100 + GITHUB_RUN_NUMBER))/" build.gradle
+          rm -rf src/main/res/mipmap-anydpi-v26
+          for d in src/main/res/mipmap-*; do
+            cp ../../icon-512.png $d/ic_launcher.png
+            cp ../../icon-512.png $d/ic_launcher_round.png
+          done
+          cd ..
+          ./gradlew assembleRelease
+      - name: Assinar
+        env:
+          CHAVE: ${{ secrets.KEYSTORE_BASE64 }}
+          ALIAS: ${{ secrets.KEY_ALIAS }}
+          SENHA: ${{ secrets.STORE_PASSWORD }}
+          SENHA_CHAVE: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "$CHAVE" | base64 -d > chave.keystore
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/apksigner sign --ks chave.keystore --ks-key-alias "$ALIAS" --ks-pass env:SENHA --key-pass env:SENHA_CHAVE --out Fichario.apk android/app/build/outputs/apk/release/app-release-unsigned.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Fichario
+          path: Fichario.apk
