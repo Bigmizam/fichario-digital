@@ -118,6 +118,15 @@ header{padding-top:calc(10px + var(--safe-area-inset-top,env(safe-area-inset-top
 nav{padding-bottom:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))}
 #nova-data{width:100%;padding:10px;margin-top:8px}
 </style>
+<style>
+#carga{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;background:#000b;color:#fff}
+#carga i{width:46px;height:46px;border:5px solid #fff4;border-top-color:#fff;border-radius:50%;animation:gira .8s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.fotos img.sel{opacity:.45;outline:4px solid var(--azul);outline-offset:-4px}
+#zoom{position:fixed;inset:0;z-index:4;overflow:auto;background:#000;touch-action:pan-x pan-y}
+#zoom img{display:block;width:100%}
+#zoom button{position:fixed;right:12px;top:calc(12px + var(--safe-area-inset-top,env(safe-area-inset-top,0px)));border:0;border-radius:50%;width:44px;height:44px;background:#fff;color:#000;font-size:20px}
+</style>
 </head>
 <body>
 <header>
@@ -166,7 +175,7 @@ const mudar = (n, f) => new Promise(ok => {
   const t = db.transaction(n, "readwrite");
   f(t.objectStore(n));
   t.oncomplete = ok;
-  t.onabort = () => alert("Não consegui salvar. Veja se há espaço no celular.");
+  t.onabort = () => carregando() || alert("Não consegui salvar. Veja se há espaço no celular.");
 });
 
 function criar(tag, classe, texto, onde) {
@@ -188,16 +197,16 @@ function janela() {
   return criar("div", "box", "", $("modal"));
 }
 function limparBusca() { $("busca").value = ""; $("busca").hidden = true; }
-function inicio() { atual = null; limparBusca(); fechar(); mostrar(); }
+function inicio() { atual = null; sel = null; limparBusca(); fechar(); mostrar(); }
 $("busca").oninput = () => mostrar();
 $("lupa").onclick = () => {
   if ($("busca").hidden) { $("busca").hidden = false; $("busca").focus(); }
   else { limparBusca(); mostrar(); }
 };
 
-let filtro = "";
+let filtro = "", sel = null;
 const dia = d => d ? new Date(d).toLocaleDateString("pt-BR") : "sem data";
-function entrar(p) { atual = p; filtro = ""; limparBusca(); mostrar(); scrollTo(0, 0); }
+function entrar(p) { atual = p; filtro = ""; sel = null; limparBusca(); mostrar(); scrollTo(0, 0); }
 function sigla(nome) {
   const n = nome.toLowerCase();
   const area = [[/c[aá]lc|matem|[aá]lgebra/,"∫"],[/f[ií]sic/,"⚛"],[/qu[ií]m/,"⌬"],[/algor|program|comput/,"</>"],[/geometr/,"△"]].find(a => a[0].test(n));
@@ -209,7 +218,12 @@ function galeria(lista, onde) {
     const img = criar("img", f.fav ? "fav" : "", "", g);
     img.src = URL.createObjectURL(f.img); img.alt = f.desc || "Foto";
     links.push(img.src);
-    img.onclick = () => abrir(f, img.src);
+    if (sel?.has(f.id)) img.classList.add("sel");
+    img.onclick = () => {
+      if (!sel) return abrir(f, img.src);
+      if (!sel.delete(f.id)) sel.add(f.id);
+      img.classList.toggle("sel");
+    };
   });
 }
 const chip = (texto, onde, acao, ligado) => criar("button", "chip" + (ligado ? " on" : ""), texto, onde).onclick = acao;
@@ -227,6 +241,11 @@ async function mostrar() {
   if (atual) return disciplina(tela, termo);
 
   criar("small", "", `${pastas.length} disciplina(s) • ${fotos.length} foto(s)`, tela);
+  if (!termo && fotos.length >= 5 && Date.now() - Number(localStorage.getItem("ultimoBackup")) > 14 * 864e5) {
+    const aviso = criar("div", "box", "", tela);
+    criar("b", "", "⚠️ Faça um backup das suas fotos", aviso);
+    botao("Exportar agora", exportar, "", aviso);
+  }
   criar("h2", "", "Minhas Disciplinas", tela);
   pastas.forEach(p => {
     if (![p.nome, p.prof, p.sala, p.tema, ...(p.albuns || [])].join(" ").toLowerCase().includes(termo)) return;
@@ -279,9 +298,120 @@ async function enviarArquivo(nome, partes, texto) {
     const {uri} = await F.writeFile({...alvo, data: partes[0]});
     for (const data of partes.slice(1)) await F.appendFile({...alvo, data});
     await plugin("Share").share({files: [uri]});
+    return true;
   } catch (e) { if (!/cancel/i.test(e.message)) alert("Não consegui enviar o arquivo."); }
 }
 const fotoNativa = async f => enviarArquivo("foto-" + f.id + ".jpg", [(await texto64(f.img)).split(",")[1]]);
+
+function carregando(texto) {
+  let c = $("carga");
+  if (!c) { c = criar("div", "", "", document.body); c.id = "carga"; }
+  c.hidden = !texto; c.innerHTML = "<i></i>";
+  criar("span", "", texto || "", c);
+}
+function marcarBackup() { localStorage.setItem("ultimoBackup", Date.now()); mostrar(); }
+function ampliar(url) {
+  const z = criar("div", "", "", document.body); z.id = "zoom";
+  const img = criar("img", "", "", z); img.src = url;
+  let w = 100, w0 = 100, d0 = 1;
+  const escala = (novo, x, y) => {
+    novo = Math.min(600, Math.max(100, novo));
+    const r = novo / w, esq = (z.scrollLeft + x) * r - x, topo = (z.scrollTop + y) * r - y;
+    w = novo; img.style.width = w + "%"; z.scrollLeft = esq; z.scrollTop = topo;
+  };
+  const dist = ([a, b]) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  z.ontouchstart = e => { if (e.touches.length === 2) { d0 = dist(e.touches); w0 = w; } };
+  z.addEventListener("touchmove", e => {
+    if (e.touches.length !== 2) return;
+    e.preventDefault();
+    const [a, b] = e.touches;
+    escala(w0 * dist(e.touches) / d0, (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
+  }, {passive: false});
+  img.ondblclick = e => escala(w > 100 ? 100 : 250, e.clientX, e.clientY);
+  criar("button", "", "✕", z).onclick = () => z.remove();
+}
+function barraSelecao(tela, visiveis) {
+  if (sel) criar("small", "", "Toque nas fotos para marcar.", tela);
+  const b = criar("div", "barra", "", tela);
+  if (!sel) {
+    botao("☑ Selecionar", () => { sel = new Set(); mostrar(); }, "cinza", b);
+    return botao("📄 Gerar PDF", () => gerarPdf(visiveis), "cinza", b);
+  }
+  const marcadas = () => visiveis.filter(f => sel.has(f.id));
+  botao("Mover", () => mover(marcadas()), "cinza", b);
+  botao("Apagar", () => {
+    const l = marcadas();
+    if (l.length) confirmar(`Apagar ${l.length} foto(s)?`, async () => {
+      await mudar("fotos", s => l.forEach(f => s.delete(f.id)));
+      sel = null; mostrar();
+    });
+  }, "cinza", b);
+  botao("PDF", () => gerarPdf(marcadas()), "cinza", b);
+  botao("Cancelar", () => { sel = null; mostrar(); }, "cinza", b);
+}
+function mover(lista) {
+  if (!lista.length) return alert("Marque pelo menos uma foto.");
+  const j = janela();
+  criar("b", "titulo", "Mover para", j);
+  ["", ...(atual.albuns || [])].forEach(album => botao(album || "Sem álbum", async () => {
+    await mudar("fotos", s => lista.forEach(f => s.put({...f, album})));
+    sel = null; fechar(); mostrar();
+  }, "cinza", j));
+  botao("Cancelar", fechar, "cinza", j);
+}
+async function gerarPdf(lista) {
+  if (!lista.length) return alert("Marque pelo menos uma foto.");
+  carregando("Montando o PDF...");
+  try {
+    const partes = [], pos = [];
+    let tam = 0;
+    const poe = d => { const b = typeof d === "string" ? new TextEncoder().encode(d) : d; partes.push(b); tam += b.length; };
+    const obj = (n, dic, dados) => {
+      pos[n] = tam; poe(`${n} 0 obj\n${dic}\n`);
+      if (dados) { poe("stream\n"); poe(dados); poe("\nendstream\n"); }
+      poe("endobj\n");
+    };
+    poe("%PDF-1.4\n");
+    const ordem = [...lista].sort((a, b) => (a.data || 0) - (b.data || 0));
+    for (let i = 0; i < ordem.length; i++) {
+      const foto = await createImageBitmap(ordem[i].img), k = Math.min(1, 1600 / Math.max(foto.width, foto.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(foto.width * k); c.height = Math.round(foto.height * k);
+      c.getContext("2d").drawImage(foto, 0, 0, c.width, c.height);
+      const jpg = new Uint8Array(await (await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.8))).arrayBuffer());
+      const n = 3 + i * 3, e = Math.min(555 / c.width, 802 / c.height), w = c.width * e, h = c.height * e;
+      const cmd = `q ${w} 0 0 ${h} ${(595 - w) / 2} ${(842 - h) / 2} cm /F Do Q`;
+      obj(n, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</F ${n + 2} 0 R>>>>/Contents ${n + 1} 0 R>>`);
+      obj(n + 1, `<</Length ${cmd.length}>>`, cmd);
+      obj(n + 2, `<</Type/XObject/Subtype/Image/Width ${c.width}/Height ${c.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>`, jpg);
+    }
+    obj(1, "<</Type/Catalog/Pages 2 0 R>>");
+    obj(2, `<</Type/Pages/Count ${ordem.length}/Kids[${ordem.map((_, i) => `${3 + i * 3} 0 R`).join(" ")}]>>`);
+    const total = 3 + ordem.length * 3, ini = tam;
+    poe(`xref\n0 ${total}\n0000000000 65535 f \n`);
+    for (let n = 1; n < total; n++) poe(String(pos[n]).padStart(10, "0") + " 00000 n \n");
+    poe(`trailer\n<</Size ${total}/Root 1 0 R>>\nstartxref\n${ini}\n%%EOF`);
+    const blob = new Blob(partes, {type: "application/pdf"});
+    const nome = atual.nome.normalize("NFD").replace(/[^a-zA-Z0-9]+/g, "-") + ".pdf";
+    if (nativo()) await enviarArquivo(nome, [(await texto64(blob)).split(",")[1]]);
+    else {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = nome; a.click();
+    }
+  } catch { alert("Não consegui gerar o PDF."); }
+  finally { carregando(); }
+}
+const VERSAO = "2.1.0";
+async function verNovidade() {
+  try {
+    const r = await (await fetch("https://api.github.com/repos/Bigmizam/fichario-digital/releases/latest")).json();
+    if (!r.tag_name || r.tag_name.slice(1).localeCompare(VERSAO, undefined, {numeric: true}) <= 0) return;
+    const j = janela();
+    criar("b", "titulo", "Tem versão nova: " + r.tag_name, j);
+    botao("Ir para o download", () => window.open(r.html_url, "_blank"), "", j);
+    botao("Depois", fechar, "cinza", j);
+  } catch {}
+}
 
 const lerNotas = () => { try { return JSON.parse(localStorage.getItem("notas")) || []; } catch { return []; } };
 function gravarNotas(n) {
@@ -326,7 +456,9 @@ function disciplina(tela, termo) {
   const barra = criar("div", "barra", "", tela);
   escolher("📷 Tirar foto", true, barra);
   escolher("🖼️ Galeria", false, barra);
-  galeria(minhas.filter(f => (!filtro || (filtro === "*" ? f.fav : f.album === filtro)) && (f.desc || "").toLowerCase().includes(termo)), tela);
+  const visiveis = minhas.filter(f => (!filtro || (filtro === "*" ? f.fav : f.album === filtro)) && (f.desc || "").toLowerCase().includes(termo));
+  if (visiveis.length) barraSelecao(tela, visiveis);
+  galeria(visiveis, tela);
   $("menu").onclick = () => opcoes(minhas);
 }
 
@@ -397,12 +529,14 @@ async function camera() {
   let total = 0;
   botao("📷 Capturar", async () => {
     if (!v.videoWidth) return;
+    carregando("Salvando foto...");
     const tela = document.createElement("canvas");
     tela.width = v.videoWidth; tela.height = v.videoHeight;
     tela.getContext("2d").drawImage(v, 0, 0);
     const img = await new Promise(ok => tela.toBlob(ok, "image/jpeg", 0.9));
     await mudar("fotos", s => s.add({pasta, album, img, data: Date.now()}));
     navigator.storage?.persist?.();
+    carregando();
     aviso.textContent = "✓ " + (++total) + " foto(s) salva(s)";
   }, "", j);
   botao("Concluir", () => { fechar(); mostrar(); }, "cinza", j);
@@ -415,11 +549,17 @@ function escolher(texto, usarCamera, onde) {
   i.type = "file"; i.accept = "image/*"; i.hidden = true;
   i.multiple = true;
   i.onchange = async () => {
-    const pasta = atual.id, album = filtro === "*" ? "" : filtro, novas = [];
-    for (const a of i.files) novas.push({pasta, album, img: await reduzir(a), data: Date.now()});
-    await mudar("fotos", s => novas.forEach(f => s.add(f)));
-    navigator.storage?.persist?.();
-    mostrar();
+    const pasta = atual.id, album = filtro === "*" ? "" : filtro, novas = [], arquivos = [...i.files];
+    if (!arquivos.length) return;
+    try {
+      for (const [n, a] of arquivos.entries()) {
+        carregando(`Carregando foto ${n + 1} de ${arquivos.length}...`);
+        novas.push({pasta, album, img: await reduzir(a), data: Date.now()});
+      }
+      await mudar("fotos", s => novas.forEach(f => s.add(f)));
+      navigator.storage?.persist?.();
+      await mostrar();
+    } finally { carregando(); }
   };
 }
 
@@ -453,7 +593,7 @@ function formulario(p) {
 
 function ajuda() {
   const j = janela();
-  criar("b", "", "Como usar (versão 18)", j);
+  criar("b", "", "Como usar (versão 19)", j);
   criar("p", "", "Abra uma disciplina para adicionar fotos. Crie álbuns para separar por unidade: a foto entra no álbum que estiver marcado. Toque na foto para descrever, favoritar, compartilhar ou apagar.", j);
   criar("p", "", "As fotos ficam só neste navegador. Exporte um backup de vez em quando e guarde em outro lugar.", j);
   botao("Entendi", fechar, "", j);
@@ -461,7 +601,9 @@ function ajuda() {
 
 function abrir(f, url) {
   const j = janela();
-  criar("img", "", "", j).src = url;
+  const foto = criar("img", "", "", j);
+  foto.src = url; foto.onclick = () => ampliar(url);
+  criar("small", "", "Toque na foto para ampliar", j);
   const ficha = criar("div", "box ficha", "", j);
   criar("b", "titulo", "Ficha da foto", ficha);
   criar("span", "rotulo", "Data", ficha);
@@ -505,10 +647,11 @@ async function exportar() {
   for (let n = 0; n < fotos.length; n++)
     partes.push((n ? "," : "") + JSON.stringify({...fotos[n], img: await texto64(fotos[n].img)}));
   partes.push('],"notas":' + JSON.stringify(lerNotas()) + "}");
-  if (nativo()) return enviarArquivo("backup-fotos-aulas.json", partes, true);
+  if (nativo()) { if (await enviarArquivo("backup-fotos-aulas.json", partes, true)) marcarBackup(); return; }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(partes, {type: "application/json"}));
   a.download = "backup-fotos-aulas.json"; a.click();
+  marcarBackup();
 }
 async function importar(arquivo) {
   try {
@@ -565,6 +708,6 @@ function aparencia() {
 aplicar();
 </script>
 <script>if (!window.Capacitor) navigator.serviceWorker?.register("sw.js");
-else window.addEventListener("load", reagendar);</script>
+else window.addEventListener("load", () => { reagendar(); if (nativo()) verNovidade(); });</script>
 </body>
 </html>
